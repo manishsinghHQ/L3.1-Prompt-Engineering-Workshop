@@ -234,15 +234,25 @@ with st.sidebar:
     st.markdown("## ⚗️ Workshop Config")
     st.markdown('<hr class="divider">', unsafe_allow_html=True)
 
-    api_key = st.text_input(
+    api_key_input = st.text_input(
         "Anthropic API Key",
         type="password",
-        value=st.session_state.api_key,
-        placeholder="sk-ant-...",
-        help="Your key is used only for this session and never stored.",
+        placeholder="sk-ant-api03-...",
+        help="Paste your Anthropic API key. Used only in this session.",
+        key="api_key_widget",
     )
-    if api_key:
-        st.session_state.api_key = api_key
+    # Strip whitespace/newlines that can cause 401 errors
+    api_key_input = api_key_input.strip()
+    if api_key_input:
+        st.session_state.api_key = api_key_input
+
+    # Visual confirmation of key status
+    if st.session_state.api_key:
+        k = st.session_state.api_key
+        masked = k[:12] + "..." + k[-4:] if len(k) > 16 else k[:4] + "..."
+        st.markdown(f'''<p style="color:#48bb78;font-size:0.75rem;">✅ Key set: <code>{masked}</code></p>''', unsafe_allow_html=True)
+    else:
+        st.markdown('<p style="color:#fc8181;font-size:0.75rem;">⚠️ Enter your Anthropic API key above</p>', unsafe_allow_html=True)
 
     st.markdown("---")
     st.markdown("**Model**")
@@ -320,8 +330,9 @@ with tabs[0]:
         st.markdown("### 📤 Output")
 
         if run:
-            if not st.session_state.api_key:
-                st.error("Please enter your Anthropic API key in the sidebar.")
+            api_key_clean = st.session_state.api_key.strip()
+            if not api_key_clean:
+                st.error("⚠️ Please enter your Anthropic API key in the sidebar.")
             elif not problem.strip():
                 st.warning("Please enter a problem to solve.")
             else:
@@ -329,7 +340,7 @@ with tabs[0]:
                 with st.spinner("Calling Claude…"):
                     t0 = time.time()
                     try:
-                        client = anthropic.Anthropic(api_key=st.session_state.api_key)
+                        client = anthropic.Anthropic(api_key=api_key_clean)
                         resp = client.messages.create(
                             model=model,
                             max_tokens=max_tokens,
@@ -403,14 +414,15 @@ with tabs[1]:
     run_compare = st.button("▶ Run Comparison", use_container_width=True)
 
     if run_compare:
-        if not st.session_state.api_key:
-            st.error("Please enter your Anthropic API key in the sidebar.")
+        api_key_clean = st.session_state.api_key.strip()
+        if not api_key_clean:
+            st.error("⚠️ Please enter your Anthropic API key in the sidebar.")
         elif not cmp_problem.strip():
             st.warning("Please enter a problem.")
         elif len(selected_techniques) < 2:
             st.warning("Select at least 2 techniques.")
         else:
-            client = anthropic.Anthropic(api_key=st.session_state.api_key)
+            client = anthropic.Anthropic(api_key=api_key_clean)
             cols = st.columns(len(selected_techniques))
             for i, tech in enumerate(selected_techniques):
                 tmpl = TEMPLATES[tech]
